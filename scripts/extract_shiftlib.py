@@ -1,362 +1,152 @@
-# extract.py
-
+#!/usr/bin/env python3
 """
-
-Extract module for the SwiftShip Express ETL pipeline.
- 
-Responsibilities:
-
-- Fetch raw JSON from two APIs:
-
-    1) Live Delivery API:   https://api.swiftshipexpress.in/v1/deliveries/live
-
-    2) Route Traffic API:   https://api.swiftshipexpress.in/v1/traffic/routes
-
-- Implement retry logic with exponential backoff (default 3 attempts).
-
-- Save raw API responses to `data/raw/` with timestamped filenames.
-
-- Return a dict of saved file paths for downstream steps.
- 
-Usage:
-
-    from extract import fetch_all_raw
-
-    files = fetch_all_raw()
-
-    # files -> {"deliveries": "/path/to/...", "traffic": "/path/to/..."}
- 
-Environment variables (optional):
-
-- DELIVERIES_API_URL (defaults to the example URL)
-
-- TRAFFIC_API_URL    (defaults to the example URL)
-
-- DELIVERIES_API_KEY (optional, if your API requires auth)
-
-- TRAFFIC_API_KEY    (optional)
-
-- RAW_DIR            (optional override for where to store raw files)
-
-- MAX_RETRIES        (optional, default 3)
-
-- TIMEOUT_SECONDS    (optional, default 10)
-
+extract.py
+Fetch Live Delivery API and Route Traffic API, save raw responses to data/raw/,
+with timestamped filenames, retry logic (max 3 retries), and logging.
 """
- 
-import json
 
 import os
-
-import time
-
-from datetime import datetime
-
+import json
+import logging
+from logging.handlers import RotatingFileHandler
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional, Dict, Any
 
-from typing import Any, Dict, Optional
- 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
-from dotenv import load_dotenv
- 
-load_dotenv()
- 
-# --- Configuration (can be overridden via environment) ---
+# ========== CONFIG ==========
+RAW_DATA_DIR = Path("data/raw")
+LOG_DIR = Path("logs")
+LOG_FILE = LOG_DIR / "extract.log"
 
-DELIVERIES_API_URL = os.getenv(
+# API endpoints
+LIVE_DELIVERY_URL = "https://api.swiftshipexpress.in/v1/deliveries/live"
+ROUTE_TRAFFIC_URL = "https://api.swiftshipexpress.in/v1/traffic/routes"
 
-    "DELIVERIES_API_URL", "https://api.swiftshipexpress.in/v1/deliveries/live"
+# Timeout and retries
+REQUEST_TIMEOUT_SEC = 15
+MAX_RETRIES = 3
+BACKOFF_FACTOR = 1  # exponential backoff: 1s, 2s, 4s...
+STATUS_FORCELIST = (429, 500, 502, 503, 504)
 
-)
+# Optional headers (add auth token here if required)
+HEADERS = {
+    "Accept": "application/json",
+    # "Authorization": "Bearer YOUR_TOKEN_HERE"
+}
+# ============================
 
-TRAFFIC_API_URL = os.getenv(
+# Ensure directories exist
+RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-    "TRAFFIC_API_URL", "https://api.swiftshipexpress.in/v1/traffic/routes"
+# Configure logging
+logger = logging.getLogger("extract")
+logger.setLevel(logging.INFO)
+handler = RotatingFileHandler(LOG_FILE, maxBytes=5_000_000, backupCount=5, encoding="utf-8")
+formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s - %(message)s")
+handler.setFormatter(formatter)
+logger.addHandler(handler)
 
-)
- 
-DELIVERIES_API_KEY = os.getenv("DELIVERIES_API_KEY")  # optional
+# Also print to console at INFO
+console = logging.StreamHandler()
+console.setFormatter(formatter)
+logger.addHandler(console)
 
-TRAFFIC_API_KEY = os.getenv("TRAFFIC_API_KEY")  # optional
- 
-RAW_DIR = Path(os.getenv("RAW_DIR", Path(__file__).resolve().parents[0] / "data" / "raw"))
 
-RAW_DIR.mkdir(parents=True, exist_ok=True)
- 
-MAX_RETRIES = int(os.getenv("MAX_RETRIES", "3"))
+def build_session(max_retries: int = MAX_RETRIES, backoff_factor: float = BACKOFF_FACTOR) -> requests.Session:
+    """Create a requests Session with retry strategy."""
+    session = requests.Session()
+    retry = Retry(
+        total=max_retries,
+        read=max_retries,
+        connect=max_retries,
+        backoff_factor=backoff_factor,
+        status_forcelist=STATUS_FORCELIST,
+        allowed_methods=frozenset(["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"]),
+        raise_on_status=False,  # we will handle HTTP status explicitly
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
 
-TIMEOUT_SECONDS = int(os.getenv("TIMEOUT_SECONDS", "10"))
- 
-# --- Helper functions ---
- 
- 
-def _now_ts() -> str:
 
-    """Return compact timestamp for filenames (UTC)."""
+def timestamped_filename(prefix: str, ext: str = "json") -> str:
+    """Return an ISO timestamped filename safe for filesystem."""
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    # Example: deliveries_live_20251211T093021Z.json
+    return f"{prefix}_{ts}.{ext}"
 
-    return datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
- 
- 
-def _save_raw(payload: Any, api_name: str, suffix: str = "json") -> str:
 
-    """
+def save_raw_response(raw_dir: Path, prefix: str, content: Any) -> Path:
+    """Save JSON-able content to a timestamped file and return the path."""
+    filename = timestamped_filename(prefix)
+    filepath = raw_dir / filename
+    # Pretty-print JSON for readability
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(content, f, ensure_ascii=False, indent=2)
+    logger.info("Saved raw response: %s", filepath.as_posix())
+    return filepath
 
-    Save payload (JSON-serializable) to a timestamped file under RAW_DIR.
 
-    Returns absolute file path as string.
-
-    """
-
-    ts = _now_ts()
-
-    filename = f"{api_name}_raw_{ts}.{suffix}"
-
-    path = RAW_DIR / filename
- 
-    # Ensure the payload is serializable; if it's already a Response object or bytes,
-
-    # attempt to get JSON/text first.
-
+def fetch_api(session: requests.Session, url: str, params: Optional[Dict] = None, headers: Optional[Dict] = None) -> Dict:
+    """Fetch an API endpoint and return parsed JSON. Raises on fatal errors."""
+    headers = headers or HEADERS
+    logger.info("Requesting URL: %s params=%s", url, params)
     try:
+        resp = session.get(url, params=params, headers=headers, timeout=REQUEST_TIMEOUT_SEC)
+    except requests.RequestException as e:
+        # network error, DNS, connection timeout, etc.
+        logger.error("Network error when calling %s: %s", url, str(e))
+        raise
 
-        if isinstance(payload, (dict, list)):
+    # Log status codes and body length for auditing (don't log full body here)
+    logger.info("Received status %s from %s (content-length=%s)", resp.status_code, url, resp.headers.get("Content-Length"))
 
-            content = payload
-
+    # Try to parse JSON; if parsing fails we still save raw text
+    try:
+        content_type = resp.headers.get("Content-Type", "")
+        if "application/json" in content_type or resp.text.strip().startswith(("{", "[")):
+            data = resp.json()
         else:
-
-            # fallback: attempt to convert to JSON-like structure
-
-            content = payload
-
-        with open(path, "w", encoding="utf-8") as f:
-
-            json.dump(content, f, ensure_ascii=False, indent=2, default=str)
-
-        return str(path.resolve())
-
-    except Exception as e:
-
-        # As a last resort, write string representation
-
-        alt_path = RAW_DIR / f"{api_name}_raw_{ts}.txt"
-
-        with open(alt_path, "w", encoding="utf-8") as f:
-
-            f.write(f"Failed to JSON-dump payload: {e}\n\nrepr(payload):\n{repr(payload)}")
-
-        return str(alt_path.resolve())
- 
- 
-def _make_headers(api_key: Optional[str]) -> Dict[str, str]:
-
-    headers = {"Accept": "application/json"}
-
-    if api_key:
-
-        # Common patterns: Authorization: Bearer <key> or X-API-Key
-
-        # Try Bearer by default, students can change if their API uses a different header.
-
-        headers["Authorization"] = f"Bearer {api_key}"
-
-    return headers
- 
- 
-def _fetch_with_retries(
-
-    url: str,
-
-    api_name: str,
-
-    api_key: Optional[str] = None,
-
-    params: Optional[Dict[str, Any]] = None,
-
-    max_retries: int = MAX_RETRIES,
-
-    timeout_seconds: int = TIMEOUT_SECONDS,
-
-) -> Dict[str, Any]:
-
-    """
-
-    Fetch a JSON response from URL with retry + exponential backoff.
-
-    Returns the JSON payload on success.
-
-    Raises RuntimeError after exhausting retries.
-
-    """
-
-    headers = _make_headers(api_key)
-
-    attempt = 0
-
-    last_exc: Optional[Exception] = None
- 
-    while attempt < max_retries:
-
-        attempt += 1
-
-        try:
-
-            resp = requests.get(url, headers=headers, params=params, timeout=timeout_seconds)
-
-            # Raise for non-2xx to allow retrying on server errors
-
-            resp.raise_for_status()
-
-            # Try to parse JSON; if not possible, store text under {"raw_text": "..."}
-
-            try:
-
-                payload = resp.json()
-
-            except ValueError:
-
-                payload = {"raw_text": resp.text}
-
-            # Save raw payload and return
-
-            saved = _save_raw(payload, api_name, suffix="json")
-
-            print(f"✅ [{api_name}] Fetched and saved raw response to: {saved}")
-
-            return {"payload": payload, "raw_path": saved}
-
-        except requests.RequestException as re:
-
-            last_exc = re
-
-            print(f"⚠️ [{api_name}] Request attempt {attempt}/{max_retries} failed: {re}")
-
-        except Exception as e:
-
-            last_exc = e
-
-            print(f"⚠️ [{api_name}] Unexpected error on attempt {attempt}: {e}")
- 
-        # backoff before next attempt
-
-        backoff = 2 ** (attempt - 1)
-
-        print(f"⏳ [{api_name}] Retrying in {backoff} seconds...")
-
-        time.sleep(backoff)
- 
-    # Exhausted retries
-
-    raise RuntimeError(f"[{api_name}] Failed to fetch {url} after {max_retries} attempts") from last_exc
- 
- 
-# --- Public extraction functions ---
- 
- 
-def fetch_deliveries_live() -> Dict[str, str]:
-
-    """
-
-    Fetch live deliveries data and save raw JSON.
-
-    Returns dict {"payload": <parsed JSON>, "raw_path": "<path>"} on success.
-
-    """
-
-    print(f"⏳ Fetching deliveries from {DELIVERIES_API_URL} ...")
-
-    return _fetch_with_retries(
-
-        DELIVERIES_API_URL, "deliveries", api_key=DELIVERIES_API_KEY, max_retries=MAX_RETRIES
-
-    )
- 
- 
-def fetch_traffic_routes() -> Dict[str, str]:
-
-    """
-
-    Fetch traffic route data and save raw JSON.
-
-    Returns dict {"payload": <parsed JSON>, "raw_path": "<path>"} on success.
-
-    """
-
-    print(f"⏳ Fetching traffic routes from {TRAFFIC_API_URL} ...")
-
-    return _fetch_with_retries(
-
-        TRAFFIC_API_URL, "traffic_routes", api_key=TRAFFIC_API_KEY, max_retries=MAX_RETRIES
-
-    )
- 
- 
-def fetch_all_raw() -> Dict[str, Dict[str, str]]:
-
-    """
-
-    Fetch both deliveries and traffic data (in sequence).
-
-    Returns a dict with keys 'deliveries' and 'traffic' mapping to the return values of each fetch.
-
-    e.g.
-
-    {
-
-        "deliveries": {"payload": ..., "raw_path": "/abs/path"},
-
-        "traffic": {"payload": ..., "raw_path": "/abs/path"}
-
-    }
-
-    """
-
-    results: Dict[str, Dict[str, str]] = {}
- 
+            # fallback: return a single key with raw text
+            data = {"raw_text": resp.text}
+    except ValueError as e:
+        # JSON decode error
+        logger.error("JSON parse error from %s: %s", url, str(e))
+        data = {"raw_text": resp.text}
+
+    # If HTTP error status code, attach error info and still return content
+    if resp.status_code >= 400:
+        logger.error("HTTP error %s from %s: %s", resp.status_code, url, resp.text[:400])
+        # You may raise here if you don't want to continue on HTTP errors
+        # raise requests.HTTPError(f"HTTP {resp.status_code} for {url}: {resp.text[:300]}")
+    return {"status_code": resp.status_code, "url": url, "body": data, "headers": dict(resp.headers)}
+
+
+def extract_all():
+    session = build_session()
+
+    # 1) Live Delivery Data
     try:
-
-        results["deliveries"] = fetch_deliveries_live()
-
+        deliveries_response = fetch_api(session, LIVE_DELIVERY_URL)
+        save_raw_response(RAW_DATA_DIR, "deliveries_live", deliveries_response)
     except Exception as e:
+        logger.exception("Failed to fetch or save Live Delivery API: %s", e)
 
-        # Log but continue to attempt traffic fetch; caller can decide to abort pipeline.
-
-        print(f"❌ Failed to fetch deliveries: {e}")
-
-        results["deliveries"] = {"error": str(e)}
- 
+    # 2) Route Traffic Data
     try:
-
-        results["traffic"] = fetch_traffic_routes()
-
+        traffic_response = fetch_api(session, ROUTE_TRAFFIC_URL)
+        save_raw_response(RAW_DATA_DIR, "traffic_routes", traffic_response)
     except Exception as e:
+        logger.exception("Failed to fetch or save Route Traffic API: %s", e)
 
-        print(f"❌ Failed to fetch traffic routes: {e}")
-
-        results["traffic"] = {"error": str(e)}
- 
-    return results
- 
- 
-# --- CLI execution for manual testing ---
 
 if __name__ == "__main__":
-
-    print("Starting extraction (deliveries + traffic)...")
-
-    out = fetch_all_raw()
-
-    print("Extraction complete. Summary:")
-
-    for k, v in out.items():
-
-        if isinstance(v, dict) and "raw_path" in v:
-
-            print(f" - {k}: saved -> {v['raw_path']}")
-
-        else:
-
-            print(f" - {k}: error -> {v.get('error') if isinstance(v, dict) else repr(v)}")
-
- 
+    logger.info("Starting extraction run")
+    extract_all()
+    logger.info("Extraction run completed")

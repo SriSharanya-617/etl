@@ -214,3 +214,219 @@ Traceback (most recent call last):
     raise ConnectionError(e, request=request)
 requests.exceptions.ConnectionError: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/traffic/routes (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
 2025-12-11 10:39:44,316 INFO extract - Extraction run completed
+2025-12-11 10:52:18,789 INFO extract - Starting extraction run
+2025-12-11 10:52:18,791 INFO extract - Requesting URL: https://api.swiftshipexpress.in/v1/deliveries/live params=None
+2025-12-11 10:52:24,954 ERROR extract - Network error when calling https://api.swiftshipexpress.in/v1/deliveries/live: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/deliveries/live (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+2025-12-11 10:52:24,955 ERROR extract - Failed to fetch or save Live Delivery API: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/deliveries/live (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+Traceback (most recent call last):
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connection.py", line 204, in _new_conn
+    sock = connection.create_connection(
+        (self._dns_host, self.port),
+    ...<2 lines>...
+        socket_options=self.socket_options,
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\util\connection.py", line 60, in create_connection
+    for res in socket.getaddrinfo(host, port, family, socket.SOCK_STREAM):
+               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 983, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 787, in urlopen
+    response = self._make_request(
+        conn,
+    ...<10 lines>...
+        **response_kw,
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 488, in _make_request
+    raise new_e
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 464, in _make_request
+    self._validate_conn(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 1093, in _validate_conn
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connection.py", line 759, in connect
+    self.sock = sock = self._new_conn()
+                       ~~~~~~~~~~~~~~^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connection.py", line 211, in _new_conn
+    raise NameResolutionError(self.host, self, e) from e
+urllib3.exceptions.NameResolutionError: HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\adapters.py", line 644, in send
+    resp = conn.urlopen(
+        method=request.method,
+    ...<9 lines>...
+        chunked=chunked,
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 871, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 871, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 871, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 841, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\util\retry.py", line 519, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/deliveries/live (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\Users\sri sharanya\Documents\etl_weather\etl\scripts\extract_shiftlib.py", line 136, in extract_all
+    deliveries_response = fetch_api(session, LIVE_DELIVERY_URL)
+  File "c:\Users\sri sharanya\Documents\etl_weather\etl\scripts\extract_shiftlib.py", line 101, in fetch_api
+    resp = session.get(url, params=params, headers=headers, timeout=REQUEST_TIMEOUT_SEC)
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\sessions.py", line 602, in get
+    return self.request("GET", url, **kwargs)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\adapters.py", line 677, in send
+    raise ConnectionError(e, request=request)
+requests.exceptions.ConnectionError: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/deliveries/live (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+2025-12-11 10:52:25,023 INFO extract - Requesting URL: https://api.swiftshipexpress.in/v1/traffic/routes params=None
+2025-12-11 10:52:31,117 ERROR extract - Network error when calling https://api.swiftshipexpress.in/v1/traffic/routes: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/traffic/routes (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+2025-12-11 10:52:31,118 ERROR extract - Failed to fetch or save Route Traffic API: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/traffic/routes (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+Traceback (most recent call last):
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connection.py", line 204, in _new_conn
+    sock = connection.create_connection(
+        (self._dns_host, self.port),
+    ...<2 lines>...
+        socket_options=self.socket_options,
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\util\connection.py", line 60, in create_connection
+    for res in socket.getaddrinfo(host, port, family, socket.SOCK_STREAM):
+               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 983, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 11001] getaddrinfo failed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 787, in urlopen
+    response = self._make_request(
+        conn,
+    ...<10 lines>...
+        **response_kw,
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 488, in _make_request
+    raise new_e
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 464, in _make_request
+    self._validate_conn(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 1093, in _validate_conn
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connection.py", line 759, in connect
+    self.sock = sock = self._new_conn()
+                       ~~~~~~~~~~~~~~^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connection.py", line 211, in _new_conn
+    raise NameResolutionError(self.host, self, e) from e
+urllib3.exceptions.NameResolutionError: HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\adapters.py", line 644, in send
+    resp = conn.urlopen(
+        method=request.method,
+    ...<9 lines>...
+        chunked=chunked,
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 871, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 871, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 871, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\connectionpool.py", line 841, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\urllib3\util\retry.py", line 519, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/traffic/routes (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\Users\sri sharanya\Documents\etl_weather\etl\scripts\extract_shiftlib.py", line 143, in extract_all
+    traffic_response = fetch_api(session, ROUTE_TRAFFIC_URL)
+  File "c:\Users\sri sharanya\Documents\etl_weather\etl\scripts\extract_shiftlib.py", line 101, in fetch_api
+    resp = session.get(url, params=params, headers=headers, timeout=REQUEST_TIMEOUT_SEC)
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\sessions.py", line 602, in get
+    return self.request("GET", url, **kwargs)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "C:\Users\sri sharanya\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\requests\adapters.py", line 677, in send
+    raise ConnectionError(e, request=request)
+requests.exceptions.ConnectionError: HTTPSConnectionPool(host='api.swiftshipexpress.in', port=443): Max retries exceeded with url: /v1/traffic/routes (Caused by NameResolutionError("HTTPSConnection(host='api.swiftshipexpress.in', port=443): Failed to resolve 'api.swiftshipexpress.in' ([Errno 11001] getaddrinfo failed)"))
+2025-12-11 10:52:31,136 INFO extract - Extraction run completed
